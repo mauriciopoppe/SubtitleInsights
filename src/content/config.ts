@@ -10,6 +10,7 @@ export interface AppConfig {
   isTranslationBlurredInOverlay: boolean
   isTranslationVisibleInSidebar: boolean
   isOriginalVisibleInOverlay: boolean
+  isFuriganaVisibleInOverlay: boolean
   isDebugMode: boolean
   verbosity: number
   overlayFontSize: number
@@ -30,6 +31,7 @@ export class Config {
     isTranslationBlurredInOverlay: 'si_is_translation_blurred_in_overlay',
     isTranslationVisibleInSidebar: 'si_is_translation_in_sidebar',
     isOriginalVisibleInOverlay: 'si_original_in_overlay',
+    isFuriganaVisibleInOverlay: 'si_is_furigana_in_overlay',
     isDebugMode: 'si_is_debug_mode',
     verbosity: 'si_verbosity',
     overlayFontSize: 'si_overlay_font_size',
@@ -49,6 +51,7 @@ export class Config {
     isTranslationBlurredInOverlay: false,
     isTranslationVisibleInSidebar: true,
     isOriginalVisibleInOverlay: true,
+    isFuriganaVisibleInOverlay: true,
     isDebugMode: false,
     verbosity: 0,
     overlayFontSize: 24,

@@ -13,6 +13,7 @@ const DEFAULT_CONFIG: AppConfig = {
   isTranslationBlurredInOverlay: false,
   isTranslationVisibleInSidebar: true,
   isOriginalVisibleInOverlay: true,
+  isFuriganaVisibleInOverlay: true,
   isDebugMode: false,
   verbosity: 0,
   overlayFontSize: 24,

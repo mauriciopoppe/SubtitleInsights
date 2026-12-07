@@ -16,7 +16,7 @@
   max-width: 50%;
   z-index: 9999;
   background-color: rgba(0, 0, 0, 0.7);
-  padding: 10px 20px;
+  padding: 10px 28px;
   border-radius: 8px;
   color: white;
   font-size: 20px;
@@ -35,18 +35,20 @@
   width: auto;
   height: auto;
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
+  align-items: center;
   justify-content: flex-start;
   padding: 4px;
   z-index: 10001;
-  gap: 4px;
+  gap: 2px;
   pointer-events: none;
 }
 
 .si-overlay-toggle-pause,
 .si-overlay-scroll-sidebar,
 .si-overlay-replay-segment,
-.si-overlay-toggle-blur {
+.si-overlay-toggle-blur,
+.si-overlay-toggle-furigana {
   background: none;
   border: none;
   padding: 4px;
@@ -66,21 +68,31 @@
 .si-overlay-controls.visible .si-overlay-toggle-pause,
 .si-overlay-controls.visible .si-overlay-scroll-sidebar,
 .si-overlay-controls.visible .si-overlay-replay-segment,
-.si-overlay-controls.visible .si-overlay-toggle-blur {
+.si-overlay-controls.visible .si-overlay-toggle-blur,
+.si-overlay-controls.visible .si-overlay-toggle-furigana {
   opacity: 0.8;
 }
 
 .si-overlay-toggle-pause:hover,
 .si-overlay-scroll-sidebar:hover,
 .si-overlay-replay-segment:hover,
-.si-overlay-toggle-blur:hover {
+.si-overlay-toggle-blur:hover,
+.si-overlay-toggle-furigana:hover {
   opacity: 1 !important;
   background-color: rgba(255, 255, 255, 0.1);
 }
 
 .si-overlay-toggle-pause.active,
-.si-overlay-toggle-blur.active {
+.si-overlay-toggle-blur.active,
+.si-overlay-toggle-furigana.active {
   color: var(--si-color-brand-blue);
+}
+
+.si-overlay-icon-text {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 12px;
+  display: inline-block;
 }
 
 .si-overlay-scroll-sidebar {

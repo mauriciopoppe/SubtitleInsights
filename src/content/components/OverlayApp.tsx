@@ -10,7 +10,7 @@ import { trimThinkingProcess } from '../ai/utils'
 import { videoController } from '../VideoController'
 
 export function OverlayApp() {
-  const { segments, systemMessage } = useSubtitleStore()
+  const { segments, systemMessage, sourceLanguage } = useSubtitleStore()
   const config = useConfig()
   const overlayRef = useRef<HTMLDivElement>(null)
 
@@ -22,9 +22,9 @@ export function OverlayApp() {
       const x = e.clientX - rect.left
       const y = e.clientY - rect.top
 
-      // Show controls if mouse is in the top-left area (120x50)
+      // Show controls if mouse is in the left-side vertical strip (50x150)
       // or if we are already hovering the controls (to prevent flickering when moving fast)
-      const isInZone = x >= 0 && x <= 120 && y >= 0 && y <= 50
+      const isInZone = x >= 0 && x <= 50 && y >= 0 && y <= 150
       setIsHoveringControls(isInZone)
     }
   }
@@ -58,6 +58,13 @@ export function OverlayApp() {
     e.stopPropagation()
     Config.update({ isTranslationBlurredInOverlay: !config.isTranslationBlurredInOverlay })
   }
+
+  const toggleFurigana = (e: MouseEvent) => {
+    e.stopPropagation()
+    Config.update({ isFuriganaVisibleInOverlay: !config.isFuriganaVisibleInOverlay })
+  }
+
+  const isJapanese = Boolean(sourceLanguage?.toLowerCase().startsWith('ja'))
 
   // The overlay is visible if the extension is enabled AND there is actual content to show
   // (either a system message or an active segment with at least one visible field).
@@ -115,7 +122,10 @@ export function OverlayApp() {
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
     >
-      <div className={`si-overlay-controls ${isHoveringControls ? 'visible' : ''}`}>
+      <div
+        className={`si-overlay-controls ${isHoveringControls ? 'visible' : ''}`}
+        onMouseEnter={() => setIsHoveringControls(true)}
+      >
         <button
           className={`si-overlay-toggle-pause ${config.isPauseOnHoverEnabled ? 'active' : ''}`}
           onClick={togglePauseOnHover}
@@ -152,6 +162,15 @@ export function OverlayApp() {
             )}
           </svg>
         </button>
+        {isJapanese && (
+          <button
+            className={`si-overlay-toggle-furigana ${config.isFuriganaVisibleInOverlay ? 'active' : ''}`}
+            onClick={toggleFurigana}
+            title={config.isFuriganaVisibleInOverlay ? 'Hide Furigana' : 'Show Furigana'}
+          >
+            <span className="si-overlay-icon-text">ふ</span>
+          </button>
+        )}
       </div>
 
       {systemMessage && (
@@ -165,7 +184,7 @@ export function OverlayApp() {
           {/* 1em is explicitly used because stremio has a default 1rem setting for all elements. */}
           {config.isOriginalVisibleInOverlay && (
             <div className="si-original">
-              {activeSegment.segmentedData ? (
+              {activeSegment.segmentedData && config.isFuriganaVisibleInOverlay ? (
                 <span
                   dangerouslySetInnerHTML={{
                     __html: renderSegmentedText(activeSegment.segmentedData)

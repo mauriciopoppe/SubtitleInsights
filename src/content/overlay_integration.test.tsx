@@ -20,6 +20,7 @@ vi.mock('./config', () => ({
       isTranslationBlurredInOverlay: false,
       isTranslationVisibleInSidebar: true,
       isOriginalVisibleInOverlay: true,
+      isFuriganaVisibleInOverlay: true,
       overlayFontSize: 24
     }),
     update: vi.fn().mockResolvedValue(undefined),
@@ -324,6 +325,7 @@ describe('Integration: Overlay Rendering', () => {
       isTranslationBlurredInOverlay: true,
       isTranslationVisibleInSidebar: true,
       isOriginalVisibleInOverlay: true,
+      isFuriganaVisibleInOverlay: true,
       overlayFontSize: 24
     } as any)
 
@@ -345,5 +347,84 @@ describe('Integration: Overlay Rendering', () => {
     const translationEl = document.querySelector('.si-translation')
     expect(blurBtn?.classList.contains('active')).toBe(true)
     expect(translationEl?.classList.contains('blurred')).toBe(true)
+  })
+
+  it('should show furigana toggle only when sourceLanguage is Japanese and toggle config', async () => {
+    await act(async () => {
+      render(<OverlayApp />, document.getElementById('overlay-root')!)
+    })
+
+    await act(async () => {
+      store.setSourceLanguage('fr')
+      store.replaceSegments([{ start: 1000, end: 3000, text: 'Bonjour' }])
+      Object.defineProperty(videoEl, 'currentTime', { value: 1.5, configurable: true })
+      videoEl.dispatchEvent(new Event('timeupdate'))
+    })
+
+    expect(document.querySelector('.si-overlay-toggle-furigana')).toBeNull()
+
+    await act(async () => {
+      store.setSourceLanguage('ja')
+      store.replaceSegments([
+        {
+          start: 1000,
+          end: 3000,
+          text: '日本語',
+          segmentedData: [[{ word: '日本語', reading: 'にほんご' }]]
+        }
+      ])
+    })
+
+    const furiganaBtn = document.querySelector('.si-overlay-toggle-furigana')
+    expect(furiganaBtn).not.toBeNull()
+    expect(furiganaBtn?.classList.contains('active')).toBe(true)
+    expect(document.querySelector('.si-original ruby')).not.toBeNull()
+
+    await act(async () => {
+      furiganaBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+
+    expect(Config.update).toHaveBeenCalledWith({ isFuriganaVisibleInOverlay: false })
+  })
+
+  it('should hide furigana in overlay when isFuriganaVisibleInOverlay is false', async () => {
+    vi.mocked(Config.get).mockResolvedValueOnce({
+      isEnabled: true,
+      isOverlayEnabled: true,
+      isGrammarEnabled: true,
+      isPauseOnHoverEnabled: false,
+      isInsightsVisibleInOverlay: true,
+      isInsightsVisibleInSidebar: true,
+      isTranslationVisibleInOverlay: true,
+      isTranslationBlurredInOverlay: false,
+      isTranslationVisibleInSidebar: true,
+      isOriginalVisibleInOverlay: true,
+      isFuriganaVisibleInOverlay: false,
+      overlayFontSize: 24
+    } as any)
+
+    await act(async () => {
+      render(<OverlayApp />, document.getElementById('overlay-root')!)
+    })
+
+    await act(async () => {
+      await Promise.resolve()
+      store.setSourceLanguage('ja')
+      store.replaceSegments([
+        {
+          start: 1000,
+          end: 3000,
+          text: '日本語',
+          segmentedData: [[{ word: '日本語', reading: 'にほんご' }]]
+        }
+      ])
+      Object.defineProperty(videoEl, 'currentTime', { value: 1.5, configurable: true })
+      videoEl.dispatchEvent(new Event('timeupdate'))
+    })
+
+    const furiganaBtn = document.querySelector('.si-overlay-toggle-furigana')
+    expect(furiganaBtn?.classList.contains('active')).toBe(false)
+    expect(document.querySelector('.si-original ruby')).toBeNull()
+    expect(document.querySelector('.si-original')?.textContent).toBe('日本語')
   })
 })
