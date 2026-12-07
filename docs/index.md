@@ -4,7 +4,7 @@ layout: home
 hero:
   name: Subtitle Insights
   text: Deep insights and translations for video subtitles
-  tagline: "Subtitle data, clarified. Transform your language learning experience with <strong style='color: var(--vp-c-brand-1)'>free, local, and privacy-first Chrome Built-in AI</strong>."
+  tagline: "Local translations and grammar breakdowns right on your video. Transform your language learning experience with <strong style='color: var(--vp-c-brand-1)'>free, local, and privacy-first Chrome Built-in AI</strong>."
   image:
     src: /logo.svg
     alt: Subtitle Insights Logo
@@ -75,7 +75,7 @@ hero:
 </style>
 
 <FeatureRow
-  title="Subtitle data, clarified."
+  title="Local translations and grammar breakdowns right on your video."
   description="Subtitle Insights transforms your favorite videos into interactive lessons. Get real-time translations and breakdowns without leaving the player."
   videoSrc="/intro_web.mp4"
   sourceLink="https://www.youtube.com/@cijapanese"

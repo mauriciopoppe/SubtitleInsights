@@ -43,7 +43,7 @@ export function App() {
                 </span>
               )}
             </div>
-            <p className="settings-motto">Subtitle data, clarified.</p>
+            <p className="settings-motto">Local translations and grammar breakdowns right on your video.</p>
           </div>
         </div>
       </div>

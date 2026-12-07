@@ -5,7 +5,7 @@
 <h1 align="center">Subtitle Insights</h1>
 
 <p align="center">
-  <strong>Subtitle data, clarified.</strong><br>
+  <strong>Local translations and grammar breakdowns right on your video.</strong><br>
   Transform your language learning experience with free, local, and privacy-first Chrome Built-in AI.
 </p>
 
