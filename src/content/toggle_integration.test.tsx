@@ -24,21 +24,37 @@ vi.mock('./config', () => ({
 }))
 
 // Mock useSubtitleStore to avoid issues with SyncExternalStore in tests
+const { mockUseSubtitleStore } = vi.hoisted(() => ({
+  mockUseSubtitleStore: vi.fn()
+}))
+
 vi.mock('./hooks/useSubtitleStore', () => ({
-  useSubtitleStore: () => ({
-    aiStatus: { status: 'ready' },
-    warning: undefined,
-    isUploadActive: false,
-    uploadFilename: undefined,
-    segments: [],
-    systemMessage: undefined
-  })
+  useSubtitleStore: () => mockUseSubtitleStore()
 }))
 
 describe('Integration: ExtensionToggle', () => {
   beforeEach(() => {
     document.body.innerHTML = '<div id="toggle-root"></div>'
     vi.clearAllMocks()
+    vi.mocked(Config.get).mockResolvedValue({
+      isEnabled: true,
+      isOverlayEnabled: true,
+      isGrammarEnabled: true,
+      isPauseOnHoverEnabled: false,
+      isInsightsVisibleInOverlay: true,
+      isInsightsVisibleInSidebar: true,
+      isTranslationVisibleInOverlay: true,
+      isTranslationVisibleInSidebar: true,
+      isOriginalVisibleInOverlay: true
+    } as any)
+    mockUseSubtitleStore.mockReturnValue({
+      aiStatus: { status: 'ready' },
+      warning: undefined,
+      isUploadActive: false,
+      uploadFilename: undefined,
+      segments: [],
+      systemMessage: undefined
+    })
   })
 
   it('should render with initial state and closed popup', async () => {
@@ -143,5 +159,36 @@ describe('Integration: ExtensionToggle', () => {
 
     const button = document.querySelector('.si-toggle-btn') as HTMLButtonElement
     expect(button.classList.contains('si-icon-disabled')).toBe(true)
+  })
+
+  it('should show loading state on toggle button and popup when AI models are initializing', async () => {
+    mockUseSubtitleStore.mockReturnValue({
+      aiStatus: { status: 'initializing', message: 'Loading AI models...' },
+      warning: undefined,
+      isUploadActive: false,
+      uploadFilename: undefined,
+      segments: [{ start: 0, end: 1000, text: 'Hello' }],
+      systemMessage: undefined
+    })
+
+    await act(async () => {
+      render(<ExtensionToggle />, document.getElementById('toggle-root')!)
+    })
+
+    await act(async () => {
+      await Promise.resolve()
+    })
+
+    const button = document.querySelector('.si-toggle-btn') as HTMLButtonElement
+    expect(button.classList.contains('si-icon-loading')).toBe(true)
+    expect(button.title).toBe('Loading AI models...')
+
+    // Open popup and verify status spinner and text
+    await act(async () => {
+      button.click()
+    })
+
+    expect(document.querySelector('.si-status-icon.ai-loading .si-spinner')).not.toBeNull()
+    expect(document.querySelector('.si-settings-popup-status')?.textContent).toContain('Loading AI models...')
   })
 })

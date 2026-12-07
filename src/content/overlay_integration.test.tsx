@@ -17,6 +17,7 @@ vi.mock('./config', () => ({
       isInsightsVisibleInOverlay: true,
       isInsightsVisibleInSidebar: true,
       isTranslationVisibleInOverlay: true,
+      isTranslationBlurredInOverlay: false,
       isTranslationVisibleInSidebar: true,
       isOriginalVisibleInOverlay: true,
       overlayFontSize: 24
@@ -282,5 +283,67 @@ describe('Integration: Overlay Rendering', () => {
       window.dispatchEvent(new KeyboardEvent('keydown', { key: '-' }))
     })
     expect(Config.update).toHaveBeenCalledWith({ overlayFontSize: 18 })
+  })
+
+  it('should toggle blur translation when the blur icon is clicked', async () => {
+    await act(async () => {
+      render(<OverlayApp />, document.getElementById('overlay-root')!)
+    })
+
+    await act(async () => {
+      store.replaceSegments([{ start: 1000, end: 3000, text: 'Test', translation: 'Translated' }])
+      Object.defineProperty(videoEl, 'currentTime', {
+        value: 1.5,
+        configurable: true
+      })
+      videoEl.dispatchEvent(new Event('timeupdate'))
+    })
+
+    const blurBtn = document.querySelector('.si-overlay-toggle-blur')
+    const translationEl = document.querySelector('.si-translation')
+    expect(blurBtn).not.toBeNull()
+    expect(blurBtn?.classList.contains('active')).toBe(false)
+    expect(translationEl?.classList.contains('blurred')).toBe(false)
+
+    await act(async () => {
+      blurBtn?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
+
+    expect(Config.update).toHaveBeenCalledWith({ isTranslationBlurredInOverlay: true })
+  })
+
+  it('should apply blurred class to translation when isTranslationBlurredInOverlay is enabled', async () => {
+    vi.mocked(Config.get).mockResolvedValueOnce({
+      isEnabled: true,
+      isOverlayEnabled: true,
+      isGrammarEnabled: true,
+      isPauseOnHoverEnabled: false,
+      isInsightsVisibleInOverlay: true,
+      isInsightsVisibleInSidebar: true,
+      isTranslationVisibleInOverlay: true,
+      isTranslationBlurredInOverlay: true,
+      isTranslationVisibleInSidebar: true,
+      isOriginalVisibleInOverlay: true,
+      overlayFontSize: 24
+    } as any)
+
+    await act(async () => {
+      render(<OverlayApp />, document.getElementById('overlay-root')!)
+    })
+
+    await act(async () => {
+      await Promise.resolve()
+      store.replaceSegments([{ start: 1000, end: 3000, text: 'Test', translation: 'Translated' }])
+      Object.defineProperty(videoEl, 'currentTime', {
+        value: 1.5,
+        configurable: true
+      })
+      videoEl.dispatchEvent(new Event('timeupdate'))
+    })
+
+    const blurBtn = document.querySelector('.si-overlay-toggle-blur')
+    const translationEl = document.querySelector('.si-translation')
+    expect(blurBtn?.classList.contains('active')).toBe(true)
+    expect(translationEl?.classList.contains('blurred')).toBe(true)
   })
 })

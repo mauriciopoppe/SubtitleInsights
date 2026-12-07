@@ -281,6 +281,21 @@ export function SettingsPopup({ isOpen, onClose, triggerRef, platform = 'youtube
         </span>
       )
     }
+    if (aiStatus.status === 'initializing' || aiStatus.status === 'downloading') {
+      return (
+        <span className="si-status-icon ai-loading" title={getStatusText()}>
+          <svg className="si-spinner" viewBox="0 0 24 24" width="16" height="16" fill="none">
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-opacity="0.25" />
+            <path
+              d="M21 12a9 9 0 0 0-9-9"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linecap="round"
+            />
+          </svg>
+        </span>
+      )
+    }
 
     // Default: Grayscale Logo
     return (
@@ -298,7 +313,8 @@ export function SettingsPopup({ isOpen, onClose, triggerRef, platform = 'youtube
   const getStatusText = () => {
     if (warning) return 'Warning'
     if (aiStatus.status === 'error') return 'AI Error'
-    if (aiStatus.status === 'downloading') return 'Downloading Models'
+    if (aiStatus.status === 'downloading') return aiStatus.message || 'Downloading Models'
+    if (aiStatus.status === 'initializing') return aiStatus.message || 'Loading AI Models...'
     if (segments.length === 0) return 'Waiting for subtitles'
     return 'Extension Active'
   }

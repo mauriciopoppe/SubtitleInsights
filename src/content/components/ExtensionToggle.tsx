@@ -1,5 +1,6 @@
 import { useState, useRef } from 'preact/hooks'
 import { useConfig } from '../hooks/useConfig'
+import { useSubtitleStore } from '../hooks/useSubtitleStore'
 import { SettingsPopup } from './SettingsPopup'
 import { Platform } from '../types'
 
@@ -9,6 +10,7 @@ interface ExtensionToggleProps {
 
 export function ExtensionToggle({ platform = 'youtube' }: ExtensionToggleProps) {
   const { isEnabled, isLoading } = useConfig()
+  const { aiStatus } = useSubtitleStore()
   const [isPopupOpen, setIsPopupOpen] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
 
@@ -16,7 +18,8 @@ export function ExtensionToggle({ platform = 'youtube' }: ExtensionToggleProps) 
     setIsPopupOpen(!isPopupOpen)
   }
 
-  const title = 'Subtitle Insights Settings'
+  const isAILoading = isEnabled && (aiStatus.status === 'initializing' || aiStatus.status === 'downloading')
+  const title = isAILoading ? aiStatus.message || 'Loading AI models...' : 'Subtitle Insights Settings'
   const ariaLabel = 'Open Subtitle Insights Settings'
 
   const icon = (
@@ -32,8 +35,11 @@ export function ExtensionToggle({ platform = 'youtube' }: ExtensionToggleProps) 
     platform === 'youtube' ? 'ytp-button' : 'si-toggle-stremio',
     'si-toggle-btn',
     isPopupOpen ? 'active' : '',
-    isEnabled ? 'si-icon-enabled' : 'si-icon-disabled'
-  ].join(' ')
+    isEnabled ? 'si-icon-enabled' : 'si-icon-disabled',
+    isAILoading ? 'si-icon-loading' : ''
+  ]
+    .filter(Boolean)
+    .join(' ')
 
   const isYouTube = platform === 'youtube'
 

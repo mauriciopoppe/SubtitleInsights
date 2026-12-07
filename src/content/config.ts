@@ -7,6 +7,7 @@ export interface AppConfig {
   isInsightsVisibleInOverlay: boolean
   isInsightsVisibleInSidebar: boolean
   isTranslationVisibleInOverlay: boolean
+  isTranslationBlurredInOverlay: boolean
   isTranslationVisibleInSidebar: boolean
   isOriginalVisibleInOverlay: boolean
   isDebugMode: boolean
@@ -26,6 +27,7 @@ export class Config {
     isInsightsVisibleInOverlay: 'si_is_insights_in_overlay',
     isInsightsVisibleInSidebar: 'si_is_insights_in_sidebar',
     isTranslationVisibleInOverlay: 'si_is_translation_in_overlay',
+    isTranslationBlurredInOverlay: 'si_is_translation_blurred_in_overlay',
     isTranslationVisibleInSidebar: 'si_is_translation_in_sidebar',
     isOriginalVisibleInOverlay: 'si_original_in_overlay',
     isDebugMode: 'si_is_debug_mode',
@@ -44,6 +46,7 @@ export class Config {
     isInsightsVisibleInOverlay: true,
     isInsightsVisibleInSidebar: true,
     isTranslationVisibleInOverlay: true,
+    isTranslationBlurredInOverlay: false,
     isTranslationVisibleInSidebar: true,
     isOriginalVisibleInOverlay: true,
     isDebugMode: false,

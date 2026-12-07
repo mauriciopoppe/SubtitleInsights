@@ -10,6 +10,7 @@ const DEFAULT_CONFIG: AppConfig = {
   isInsightsVisibleInOverlay: true,
   isInsightsVisibleInSidebar: true,
   isTranslationVisibleInOverlay: true,
+  isTranslationBlurredInOverlay: false,
   isTranslationVisibleInSidebar: true,
   isOriginalVisibleInOverlay: true,
   isDebugMode: false,
