@@ -22,6 +22,9 @@ export class AIManager {
 
   private lastTriggerIndex = -1
   private unsubscribe: (() => void) | null = null
+  private isInitialized = false
+  private isInitializing = false
+  private generation = 0
 
   constructor(
     private translatorService: MyTranslator,
@@ -29,15 +32,54 @@ export class AIManager {
     private furiganaService: JapaneseFuriganaService,
     private store: SubtitleStore,
     private videoController: VideoController
-  ) {}
+  ) {
+    Config.subscribe(async config => {
+      if (config.isEnabled) {
+        const hasSegments = this.store.getAllSegments().length > 0
+        if (hasSegments && !this.isInitialized && !this.isInitializing) {
+          aiLogger.V(1).info('Extension enabled with active segments. Initializing AI services.')
+          try {
+            await this.initializeAIServices()
+          } catch (e) {
+            aiLogger('ERROR: Failed to initialize AI services on config change:', e)
+          }
+        }
+      } else {
+        aiLogger.V(1).info('Extension disabled. Tearing down AI services.')
+        await this.destroy()
+      }
+    })
 
-  async reset() {
-    aiLogger.V(2).info('Hard resetting AIManager.')
+    this.store.addChangeListener(async () => {
+      if (this.isInitialized || this.isInitializing) return
+      const hasSegments = this.store.getAllSegments().length > 0
+      if (hasSegments) {
+        try {
+          await this.initializeAIServices()
+        } catch (e) {
+          aiLogger('ERROR: Failed to initialize AI services on store change:', e)
+        }
+      }
+    })
+  }
+
+  async destroy() {
+    aiLogger.V(2).info('Destroying all AI services.')
+    this.generation++
+    this.isInitialized = false
+    this.isInitializing = false
     this.pendingTranslationIndices.clear()
     this.pendingInsightsIndices.clear()
     this.pendingRubyIndices.clear()
     this.lastTriggerIndex = -1
-    
+
+    if (this.unsubscribe) {
+      this.unsubscribe()
+      this.unsubscribe = null
+    }
+
+    this.store.setAIStatus('none')
+
     try {
       await Promise.all([
         this.aiInsights.destroy().catch(e => aiLogger('ERROR: Failed to destroy AI Insights:', e)),
@@ -47,6 +89,11 @@ export class AIManager {
     } catch (e) {
       aiLogger('ERROR: Unexpected error during AI service destruction:', e)
     }
+  }
+
+  async reset() {
+    aiLogger.V(2).info('Hard resetting AIManager.')
+    await this.destroy()
 
     try {
       await this.initializeAIServices()
@@ -57,39 +104,76 @@ export class AIManager {
   }
 
   private async initializeAIServices() {
-    // Translator Setup
-    const translationAvailability = await this.translatorService.checkAvailability()
-    aiLogger.V(1).info('AI Translation availability:', translationAvailability)
+    if (this.isInitialized || this.isInitializing) return
 
-    if (translationAvailability === 'available') {
-      this.store.setAIStatus('ready', 'AI Translator Ready')
-      await this.translatorService.initialize()
-      aiLogger.V(1).info('AI Translator initialized.')
-    } else if (translationAvailability === 'downloadable') {
-      this.initiateDownloadFlow()
-    }
+    const gen = this.generation
+    this.isInitializing = true
 
-    // AI Insights Setup
-    const grammarAvailability = await this.aiInsights.checkAvailability()
-    aiLogger.V(1).info('AI Insights availability:', grammarAvailability)
-    if (grammarAvailability === 'available') {
-      await this.aiInsights.initialize()
-      aiLogger.V(1).info('AI Insights initialized.')
-    }
+    try {
+      const { isEnabled } = await Config.get()
+      if (!isEnabled || gen !== this.generation) {
+        aiLogger.V(1).info('AI services initialization skipped: Extension is disabled or reset.')
+        return
+      }
 
-    // Furigana Setup
-    const furiganaAvailability = await this.furiganaService.checkAvailability()
-    aiLogger.V(1).info('AI Furigana availability:', furiganaAvailability)
-    if (furiganaAvailability === 'available') {
-      await this.furiganaService.initialize()
-      aiLogger.V(1).info('AI Furigana initialized.')
-    }
+      this.store.setAIStatus('initializing', 'Loading AI models...')
+      let isDownloading = false
 
-    // Setup subscription to segment changes
-    if (!this.unsubscribe) {
-      this.unsubscribe = this.videoController.targetSegmentIndex.subscribe(index => {
-        this.handleSegmentChange(index)
-      })
+      // Translator Setup
+      const translationAvailability = await this.translatorService.checkAvailability()
+      if (gen !== this.generation) return
+      aiLogger.V(1).info('AI Translation availability:', translationAvailability)
+
+      if (translationAvailability === 'available') {
+        await this.translatorService.initialize()
+        if (gen !== this.generation) {
+          await this.translatorService.destroy()
+          return
+        }
+        aiLogger.V(1).info('AI Translator initialized.')
+      } else if (translationAvailability === 'downloadable') {
+        isDownloading = true
+        this.initiateDownloadFlow()
+      }
+
+      // AI Insights Setup
+      const grammarAvailability = await this.aiInsights.checkAvailability()
+      if (gen !== this.generation) return
+      aiLogger.V(1).info('AI Insights availability:', grammarAvailability)
+      if (grammarAvailability === 'available') {
+        await this.aiInsights.initialize()
+        if (gen !== this.generation) {
+          await this.aiInsights.destroy()
+          return
+        }
+        aiLogger.V(1).info('AI Insights initialized.')
+      }
+
+      // Furigana Setup
+      const furiganaAvailability = await this.furiganaService.checkAvailability()
+      if (gen !== this.generation) return
+      aiLogger.V(1).info('AI Furigana availability:', furiganaAvailability)
+      if (furiganaAvailability === 'available') {
+        await this.furiganaService.initialize()
+        if (gen !== this.generation) return
+        aiLogger.V(1).info('AI Furigana initialized.')
+      }
+
+      this.isInitialized = true
+      if (!isDownloading) {
+        this.store.setAIStatus('ready', 'AI Models Ready')
+      }
+
+      // Setup subscription to segment changes
+      if (!this.unsubscribe) {
+        this.unsubscribe = this.videoController.targetSegmentIndex.subscribe(index => {
+          this.handleSegmentChange(index)
+        })
+      }
+    } finally {
+      if (gen === this.generation) {
+        this.isInitializing = false
+      }
     }
   }
 
@@ -111,6 +195,10 @@ export class AIManager {
         this.store.setAIStatus('ready', 'AI Translator Ready')
         this.store.setSystemMessage(null)
         aiLogger.V(1).info('AI Translator initialized after download.')
+        const currentTarget = this.videoController.targetSegmentIndex.value
+        if (currentTarget !== -1) {
+          this.handleSegmentChange(currentTarget)
+        }
       } else {
         this.store.setAIStatus('error', 'AI Initialization Failed')
         this.store.setSystemMessage('AI Translation Failed to initialize')

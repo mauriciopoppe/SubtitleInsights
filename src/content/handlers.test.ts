@@ -172,4 +172,40 @@ describe('handleSubtitlesCaptured', () => {
 
     expect(translationManager.reset).toHaveBeenCalledTimes(1)
   })
+
+  it('should load segments into store immediately without waiting for slow AI reset', async () => {
+    let resolveReset!: () => void
+    vi.mocked(translationManager.reset).mockImplementation(
+      () => new Promise<void>(resolve => { resolveReset = resolve })
+    )
+
+    const capturePromise = handleSubtitlesCaptured({
+      type: 'SI_SUBTITLES_CAPTURED',
+      payload: {},
+      videoId: 'video123',
+      language: 'ja'
+    })
+
+    // Flush microtasks for Config.get and ProfileManager
+    await new Promise(resolve => setTimeout(resolve, 10))
+
+    // Segments should already be in the store even though AI reset hasn't finished yet!
+    expect(store.replaceSegments).toHaveBeenCalledWith([{ start: 0, end: 1000, text: 'Hello' }])
+
+    resolveReset()
+    await capturePromise
+  })
+
+  it('should still load segments into store even if AI reset fails', async () => {
+    vi.mocked(translationManager.reset).mockRejectedValue(new Error('AI init failed'))
+
+    await handleSubtitlesCaptured({
+      type: 'SI_SUBTITLES_CAPTURED',
+      payload: {},
+      videoId: 'video123',
+      language: 'ja'
+    })
+
+    expect(store.replaceSegments).toHaveBeenCalledWith([{ start: 0, end: 1000, text: 'Hello' }])
+  })
 })

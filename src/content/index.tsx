@@ -1,7 +1,6 @@
 import './polyfills'
 import { render } from 'preact'
 import { App } from './components/App'
-import { aiInsights } from './ai/insights'
 import { store } from './store'
 import { Config } from './config'
 import { translationManager } from './ai/manager'
@@ -84,9 +83,11 @@ const initYouTube = async () => {
   // Clear store if video changed
   if (currentVideoId && currentVideoId !== lastVideoId) {
     contentLogger(`Video ID changed (${lastVideoId} -> ${currentVideoId}). Clearing store.`)
-    store.clear()
-    await translationManager.reset()
     setLastVideoId(currentVideoId)
+    store.clear()
+    Promise.resolve(translationManager.destroy()).catch(e => {
+      contentLogger('ERROR: Failed to destroy AI state on video change:', e)
+    })
   }
 
   // Check if UI already exists and is connected
@@ -110,12 +111,12 @@ const initYouTube = async () => {
   cleanup()
 
   contentLogger('Waiting for YouTube elements...')
-  const player = await waitForElement('#movie_player')
-  const video = (await waitForElement('video')) as HTMLVideoElement
-  const secondaryInner = await waitForElement('#secondary-inner')
-
-  // Injection: Right Controls Toggle
-  const rightControls = await waitForElement('.ytp-right-controls')
+  const [player, video, secondaryInner, rightControls] = await Promise.all([
+    waitForElement('#movie_player'),
+    waitForElement('video') as Promise<HTMLVideoElement>,
+    waitForElement('#secondary-inner'),
+    waitForElement('.ytp-right-controls')
+  ])
   const subtitlesBtn = document.querySelector('.ytp-subtitles-button')
 
   const toggleContainer = document.createElement('div')
@@ -252,17 +253,19 @@ const init = async () => {
   if (isInitializing) return
   isInitializing = true
 
-  const platform = detectPlatform()
-  if (platform === 'youtube') {
-    if (window.location.pathname.startsWith('/watch')) {
-      await initYouTube()
+  try {
+    const platform = detectPlatform()
+    if (platform === 'youtube') {
+      if (window.location.pathname.startsWith('/watch')) {
+        await initYouTube()
+      }
+    } else if (platform === 'stremio') {
+      document.body.classList.add('si-platform-stremio')
+      await initStremio()
     }
-  } else if (platform === 'stremio') {
-    document.body.classList.add('si-platform-stremio')
-    await initStremio()
+  } finally {
+    isInitializing = false
   }
-
-  isInitializing = false
 }
 
 window.addEventListener('yt-navigate-finish', init)
@@ -273,7 +276,7 @@ if (detectPlatform() === 'stremio') {
 }
 
 window.addEventListener('beforeunload', () => {
-  aiInsights.destroy()
+  translationManager.destroy()
   contentLogger('Cleaned up AI sessions on page unload.')
 })
 

@@ -22,7 +22,7 @@ export class SubtitleStore {
 
   // UI State
   private _aiStatus: {
-    status: 'downloading' | 'ready' | 'error' | 'none'
+    status: 'initializing' | 'downloading' | 'ready' | 'error' | 'none'
     message?: string
   } = { status: 'none' }
   private _warning: string | undefined = undefined
@@ -68,7 +68,7 @@ export class SubtitleStore {
     this.notifyListeners()
   }
 
-  setAIStatus(status: 'downloading' | 'ready' | 'error' | 'none', message?: string) {
+  setAIStatus(status: 'initializing' | 'downloading' | 'ready' | 'error' | 'none', message?: string) {
     this._aiStatus = { status, message }
     this.notifyListeners()
   }
