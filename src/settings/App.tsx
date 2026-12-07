@@ -9,6 +9,9 @@ export function App() {
   const [config, setConfig] = useState<AppConfig | null>(null)
 
   useEffect(() => {
+    if (import.meta.env.DEV) {
+      document.title = '[DEV] Subtitle Insights Settings'
+    }
     ProfileManager.initializeDefaults()
     Config.get().then(setConfig)
     return Config.subscribe(setConfig)
@@ -32,7 +35,14 @@ export function App() {
             <circle cx="48" cy="45" r="3" fill="#0F0F0F" fill-opacity="0.3" />
           </svg>
           <div className="settings-header-text">
-            <h1>Subtitle Insights</h1>
+            <div className="settings-title-row">
+              <h1>Subtitle Insights</h1>
+              {import.meta.env.DEV && (
+                <span className="settings-dev-badge" title="Running via Vite dev server">
+                  DEV
+                </span>
+              )}
+            </div>
             <p className="settings-motto">Subtitle data, clarified.</p>
           </div>
         </div>

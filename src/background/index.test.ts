@@ -17,7 +17,10 @@ vi.stubGlobal('chrome', {
     lastError: null
   },
   action: {
-    onClicked: { addListener: vi.fn() }
+    onClicked: { addListener: vi.fn() },
+    setBadgeText: vi.fn(),
+    setBadgeBackgroundColor: vi.fn(),
+    setBadgeTextColor: vi.fn()
   },
   commands: {
     onCommand: { addListener: vi.fn() }

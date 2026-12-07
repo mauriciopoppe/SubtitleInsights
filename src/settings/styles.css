@@ -39,11 +39,31 @@ body {
   height: 80px;
 }
 
+.settings-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
 .settings-header-text h1 {
   font-size: 36px;
   font-weight: 700;
   margin: 0;
   color: #fff;
+}
+
+.settings-dev-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #999;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .settings-motto {

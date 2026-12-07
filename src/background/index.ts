@@ -3,6 +3,16 @@ import { bgLogger, initLogger } from '../content/logger'
 
 bgLogger('Background script loading...', new Date().toISOString())
 
+if (typeof chrome !== 'undefined' && chrome.action?.setBadgeText) {
+  if (import.meta.env.DEV) {
+    chrome.action.setBadgeText({ text: 'D' })
+    chrome.action.setBadgeBackgroundColor?.({ color: '#444444' })
+    chrome.action.setBadgeTextColor?.({ color: '#cccccc' })
+  } else {
+    chrome.action.setBadgeText({ text: '' })
+  }
+}
+
 // Initialize logging
 Config.get().then(config => {
   initLogger(config)
